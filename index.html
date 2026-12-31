@@ -1,0 +1,3163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ece8df">
+<meta name="description" content="PARADOX COURIER — Deliver across time. Race your past. Survive your own ghosts.">
+<title>PARADOX COURIER</title>
+
+<style>
+:root {
+  --bg:#ece8df;
+  --paper:#fffefa;
+  --panel:#ffffff;
+  --ink:#1e2430;
+  --slate:#272f3f;
+  --muted:#667085;
+  --cobalt:#0057ff;
+  --orange:#ff4d00;
+  --magenta:#d900ff;
+  --green:#00b86b;
+  --gold:#f59e0b;
+  --line:#d8d2c5;
+}
+* { box-sizing:border-box; }
+html,body {
+  margin:0; width:100%; height:100%; overflow:hidden;
+  background:var(--bg); color:var(--ink);
+  font-family:Inter,Segoe UI,Arial,sans-serif;
+  touch-action:pan-y; user-select:none;
+}
+button { font:inherit; -webkit-tap-highlight-color:transparent; }
+#game { display:block; width:100%; height:100%; position:absolute; inset:0; }
+.screen {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  background:rgba(236,232,223,.78); z-index:5; padding:18px;
+  overflow-y:auto; touch-action:pan-y;
+}
+#start { background:rgba(236,232,223,.91); }
+.hidden { display:none!important; }
+.card {
+  width:min(560px,96vw); max-height:94vh; overflow-y:auto;
+  background:var(--paper); border:1px solid #d3cec3; border-radius:16px;
+  padding:28px; box-shadow:8px 10px 0 #1e243018,0 24px 70px #1e24302a;
+  text-align:center; touch-action:pan-y;
+}
+.logo {
+  font-size:clamp(30px,7vw,57px); line-height:.95; font-weight:1000;
+  letter-spacing:-2px; color:var(--ink);
+}
+.subtitle { color:var(--cobalt); font-size:11px; font-weight:900; letter-spacing:4px; margin:12px 0 24px; }
+.goal { font-size:17px; line-height:1.8; font-weight:750; margin-bottom:20px; color:var(--ink); }
+.goal span { color:var(--green); }
+.goal b { color:var(--orange); }
+.section-title { font-size:10px; letter-spacing:3px; font-weight:900; color:#737b89; margin:20px 0 10px; }
+.controls { display:grid; grid-template-columns:1fr 1fr; gap:9px; text-align:left; }
+.control { background:#f4f2ed; border:1px solid #e2ded5; border-radius:9px; padding:11px; font-size:11px; color:#596273; }
+.control strong { display:block; color:var(--ink); margin-bottom:4px; font-size:12px; }
+.modes { display:flex; gap:10px; }
+.mode { flex:1; padding:12px 6px; border:1px solid #d5d0c5; background:#f7f5f0; color:#687080; border-radius:9px; cursor:pointer; font-size:11px; font-weight:900; }
+.mode.active { border-color:var(--cobalt); color:var(--cobalt); background:#eaf0ff; }
+.primary {
+  width:100%; margin-top:22px; padding:16px; border:0; border-radius:8px;
+  background:var(--cobalt); color:white; font-weight:1000; letter-spacing:2px;
+  cursor:pointer; box-shadow:4px 5px 0 #0039ad;
+}
+.primary:active { transform:translate(2px,2px); box-shadow:2px 3px 0 #0039ad; }
+.requirement { color:#737b89; font-size:10px; margin-top:15px; }
+.footer { font-size:9px; color:#7c8490; margin-top:14px; }
+/* HUD */
+#hud { position:absolute; z-index:2; top:0; left:0; right:0; padding:12px 17px; pointer-events:none; }
+.hud-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.stat { min-width:0; background:#fffefaed; border:1px solid #d2ccbf; border-radius:8px; padding:8px 12px; box-shadow:2px 3px 0 #1e243012; }
+.stat label { display:block; color:#687080; font-size:9px; font-weight:800; letter-spacing:2px; margin-bottom:4px; }
+.stat strong { font-size:17px; font-weight:950; color:var(--ink); }
+#round { color:var(--cobalt); } #score { color:var(--orange); } #combo { color:var(--magenta); }
+#mute { pointer-events:auto; background:white; border:1px solid #d2ccbf; border-radius:8px; color:var(--ink); padding:10px; cursor:pointer; box-shadow:2px 3px 0 #1e243012; }
+.bars { display:flex; gap:12px; margin-top:9px; }
+.bar-wrap { flex:1; }
+.bar-label { display:flex; justify-content:space-between; font-size:9px; font-weight:900; letter-spacing:2px; color:#596273; margin-bottom:5px; }
+.bar { height:6px; background:#d6d1c7; border-radius:8px; overflow:hidden; }
+.fill { width:100%; height:100%; transition:width .08s linear; }
+#timerFill { background:linear-gradient(90deg,#ff4d00,#f59e0b); }
+#phaseFill { background:linear-gradient(90deg,#0057ff,#00b86b); }
+#objective { position:absolute; top:103px; width:100%; text-align:center; font-size:10px; font-weight:950; letter-spacing:3px; color:var(--ink); pointer-events:none; }
+#contract { position:absolute; top:127px; width:100%; text-align:center; color:#a45b00; font-size:11px; font-weight:950; letter-spacing:2px; pointer-events:none; }
+#popup { position:absolute; left:50%; top:43%; transform:translate(-50%,-50%); color:var(--orange); font-weight:1000; font-size:clamp(20px,5vw,32px); white-space:nowrap; text-shadow:2px 2px 0 #fff; pointer-events:none; opacity:0; z-index:3; }
+#phaseHint { position:absolute; bottom:120px; right:15px; width:150px; text-align:center; font-size:11px; font-weight:1000; letter-spacing:1px; color:var(--cobalt); pointer-events:none; z-index:4; opacity:0; }
+#phaseHint.active { opacity:1; animation:phasePulse .65s infinite alternate; }
+@keyframes phasePulse { from { transform:scale(.96); opacity:.65; } to { transform:scale(1.08); opacity:1; } }
+#phaseBtn { position:absolute; bottom:24px; right:22px; width:90px; height:90px; border-radius:50%; border:2px solid var(--cobalt); background:#fffefaed; color:var(--cobalt); font-size:11px; font-weight:1000; letter-spacing:1px; box-shadow:3px 4px 0 #0039ad44; z-index:3; touch-action:none; }
+#phaseBtn.ready { background:#eaf0ff; box-shadow:0 0 0 5px #0057ff22,3px 4px 0 #0039ad44; animation:pulse 1s infinite; }
+@keyframes pulse { 50% { transform:scale(1.06); } }
+#steering { position:absolute; left:18px; bottom:25px; display:none; grid-template-columns:repeat(3,58px); grid-template-rows:repeat(2,58px); gap:7px; z-index:3; touch-action:none; user-select:none; }
+#steering .steer:nth-child(1) { grid-column:2; grid-row:1; }
+#steering .steer:nth-child(2) { grid-column:1; grid-row:2; }
+#steering .steer:nth-child(3) { grid-column:2; grid-row:2; }
+#steering .steer:nth-child(4) { grid-column:3; grid-row:2; }
+.steer { width:58px; height:58px; border:1px solid #0057ff66; border-radius:13px; background:#fffefaed; color:var(--cobalt); font-size:24px; font-weight:900; box-shadow:2px 3px 0 #1e243022; touch-action:none; }
+@media (pointer:coarse), (max-width:768px) {
+  #steering { display:grid; grid-template-columns:repeat(3,68px); grid-template-rows:repeat(2,68px); gap:8px; left:16px; bottom:24px; }
+  .steer { width:68px; height:68px; font-size:28px; }
+  .steer.active { background:#0057ff; color:#fff; transform:scale(.94); }
+  #phaseBtn { width:92px; height:92px; right:16px; bottom:32px; font-size:13px; }
+  #phaseHint { bottom:132px; right:12px; }
+  #hud { padding:8px; }
+  .stat { padding:7px; }
+  .stat strong { font-size:14px; }
+  .stat label { font-size:8px; }
+  #objective { top:95px; }
+}
+#gameover .card { border-color:#ffb18e; box-shadow:8px 10px 0 #1e243018,0 24px 70px #1e24302a; position:relative; z-index:2; }
+#deathTitle { color:var(--orange); font-size:clamp(22px,5vw,34px); font-weight:1000; margin:5px 0 12px; }
+.death-sub { color:#626b7a; font-size:11px; font-weight:850; letter-spacing:3px; }
+.results { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+.result { background:#f4f2ed; border:1px solid #e2ded5; padding:13px 8px; border-radius:9px; }
+.result small { display:block; font-size:9px; font-weight:850; color:#6b7380; letter-spacing:2px; margin-bottom:7px; }
+.result strong { font-size:22px; color:var(--ink); }
+#grade { font-size:35px; color:var(--gold); font-weight:1000; margin:18px; }
+@media(max-width:400px) { #steering { grid-template-columns:repeat(3,60px); grid-template-rows:repeat(2,60px); } .card { padding:19px 13px; } .control { padding:9px; } .steer { width:60px; height:60px; } }
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- GAME HUD -->
+
+<div id="hud" class="hidden">
+
+  <div class="hud-row">
+
+    <div class="stat">
+      <label>ROUND</label>
+      <strong id="round">01</strong>
+    </div>
+
+    <div class="stat">
+      <label>SCORE</label>
+      <strong id="score">000000</strong>
+    </div>
+
+    <div class="stat">
+      <label>COMBO</label>
+      <strong id="combo">x1</strong>
+    </div>
+
+    <button id="mute">♪ ON</button>
+
+  </div>
+
+  <div class="bars">
+
+    <div class="bar-wrap">
+      <div class="bar-label">
+        <span>TIME REMAINING</span>
+        <span id="timeText">18.0s</span>
+      </div>
+
+      <div class="bar">
+        <div id="timerFill" class="fill"></div>
+      </div>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-label">
+        <span>PHASE SHIFT</span>
+        <span id="phaseText">0%</span>
+      </div>
+
+      <div class="bar">
+        <div id="phaseFill" class="fill"></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div id="objective" class="hidden">PICKUP PACKAGE</div>
+<div id="contract" class="hidden"></div>
+<div id="popup"></div>
+
+<div id="phaseHint">PRESS SPACE<br>/ TAP PHASE!</div>
+
+<!-- MOBILE STEERING -->
+
+<div id="steering" class="hidden">
+
+  <button class="steer" data-key="ArrowUp" aria-label="Drive up">▲</button>
+  <button class="steer" data-key="ArrowLeft" aria-label="Drive left">◀</button>
+  <button class="steer" data-key="ArrowDown" aria-label="Drive down">▼</button>
+  <button class="steer" data-key="ArrowRight" aria-label="Drive right">▶</button>
+
+</div>
+
+<button id="phaseBtn" class="hidden">
+  PHASE<br>0%
+</button>
+
+<!-- START SCREEN -->
+
+<div id="start" class="screen">
+
+  <div class="card">
+
+    <div class="logo">
+      PARADOX<br>COURIER
+    </div>
+
+    <div class="subtitle">
+      YOUR PAST IS YOUR BIGGEST ENEMY
+    </div>
+
+    <div class="goal">
+      Deliver the package. Beat the clock.<br>
+      <span>Race against your previous runs.</span><br>
+      <b>Don't crash into yourself.</b>
+    </div>
+
+    <div class="section-title">
+      SELECT YOUR CITY
+    </div>
+
+    <div class="modes">
+
+      <button class="mode active" id="daily">
+        ◈ DAILY CITY
+      </button>
+
+      <button class="mode" id="random">
+        ✦ RANDOM CITY
+      </button>
+
+    </div>
+
+    <div class="section-title">
+      CONTROLS
+    </div>
+
+    <div class="controls">
+
+      <div class="control">
+        <strong>WASD / ARROWS</strong>
+        Drive and steer
+      </div>
+
+      <div class="control">
+        <strong>SPACE</strong>
+        Phase-Shift Dash
+      </div>
+
+      <div class="control">
+        <strong>R</strong>
+        Restart game
+      </div>
+
+      <div class="control">
+        <strong>MOBILE</strong>
+        Touch steering + PHASE
+      </div>
+
+    </div>
+
+    <button class="primary" id="startBtn">
+      INITIALIZE TIMELINE →
+    </button>
+
+    <div class="requirement">
+      No downloads. No installation.
+      Runs in desktop and mobile browsers.
+    </div>
+
+    <div class="footer">
+      ONE CITY. INFINITE TIMELINES. ZERO SECOND CHANCES.
+    </div>
+
+  </div>
+
+</div>
+
+<!-- GAME OVER SCREEN -->
+
+<div id="gameover" class="screen hidden">
+
+  <div class="card">
+
+    <div class="death-sub">
+      TIMELINE COLLAPSED
+    </div>
+
+    <div id="deathTitle">
+      Wrecked by your own Run #1!
+    </div>
+
+    <div class="results">
+
+      <div class="result">
+        <small>ROUND REACHED</small>
+        <strong id="finalRound">1</strong>
+      </div>
+
+      <div class="result">
+        <small>TOTAL SCORE</small>
+        <strong id="finalScore">0</strong>
+      </div>
+
+      <div class="result">
+        <small>BEST SCORE</small>
+        <strong id="bestScore">0</strong>
+      </div>
+
+      <div class="result">
+        <small>NEAR MISSES</small>
+        <strong id="finalNear">0</strong>
+      </div>
+
+    </div>
+
+    <div id="grade">A</div>
+
+    <div class="death-sub">
+      YOUR PAST NEVER FORGETS.
+    </div>
+
+    <button class="primary" id="againBtn">
+      REWRITE THE TIMELINE ↻
+    </button>
+
+    <div class="footer">
+      WATCH CHAOS · ALL PREVIOUS RUNS REPLAY SIMULTANEOUSLY
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* =========================================
+   PARADOX COURIER v2.0
+
+   Corrected:
+   - Phase Shift invincibility
+   - 34% phase charge
+   - Separate player spawn
+   - Navigation arrow
+   - Frozen ghost preview
+   - Reset ghost trails
+   - Tighter collision hitboxes
+   - Faster player handling
+   - Reverse ghost heading
+   - Crash culprit highlighting
+   - Watch Chaos animation
+   - Deterministic Daily City
+   - Mobile touch controls
+   - Ghost run badges
+   - Delivery time bonus
+========================================= */
+
+/* =========================================
+   DOM / CANVAS
+========================================= */
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+const $=id=>document.getElementById(id);
+
+let W=innerWidth;
+let H=innerHeight;
+let DPR=1;
+
+function resize(){
+
+  W=innerWidth;
+  H=innerHeight;
+
+  DPR=Math.min(devicePixelRatio||1,2);
+
+  canvas.width=W*DPR;
+  canvas.height=H*DPR;
+
+  canvas.style.width=W+"px";
+  canvas.style.height=H+"px";
+
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+
+addEventListener("resize",resize);
+resize();
+
+/* =========================================
+   CONSTANTS
+========================================= */
+
+const CELL=110;
+const ROAD=66;
+const MAP=6;
+const WORLD=MAP*CELL;
+
+const PLAYER_CRASH_RADIUS=20;
+const GRAZE_MIN=20;
+const GRAZE_MAX=56;
+
+const PHASE_GAIN=34;
+const PHASE_DURATION=.7;
+
+const PREVIEW_DURATION=.65;
+
+const NORMAL_TIME=12;
+const VIP_TIME=9;
+
+/* =========================================
+   GAME STATE
+========================================= */
+
+let cityMode="daily";
+let citySeed=0;
+let rng=null;
+
+let buildings=[];
+let player=null;
+let ghosts=[];
+let particles=[];
+let skidMarks=[];
+
+let path=[];
+let pathRecordAcc=0;
+
+let round=1;
+let score=0;
+let nearMisses=0;
+let combo=1;
+
+let phase=0;
+let phaseTime=0;
+
+let timer=12;
+let preview=1.2;
+
+let state="menu";
+
+let roundTime=0;
+let worldTime=0;
+
+let popupTimer=0;
+
+let crashFlash=0;
+let crashGhost=null;
+
+let shake=0;
+
+let lastTime=0;
+
+let rewindTimer=0;
+let flashAlpha=0;
+
+let collisionCooldown=0;
+
+let pickup=null;
+let dropoff=null;
+
+let objectiveType="pickup";
+
+let delivered=false;
+
+let best=Number(
+  localStorage.getItem("paradoxBest")||0
+);
+
+let gameOverReason="";
+let failedGhost=0;
+
+let muted=false;
+let audio=null;
+
+let dailyDate="";
+
+/* =========================================
+   SEEDED RANDOM GENERATOR
+========================================= */
+
+function randomGenerator(seed){
+
+  return function(){
+
+    seed|=0;
+
+    seed=seed+0x6D2B79F5|0;
+
+    let t=Math.imul(seed^seed>>>15,1|seed);
+
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+function rand(){
+
+  return rng?rng():Math.random();
+}
+
+/* =========================================
+   AUDIO ENGINE
+========================================= */
+
+function initAudio(){
+
+  if(audio){
+
+    if(audio.state==="suspended"){
+      audio.resume();
+    }
+
+    return;
+  }
+
+  try{
+
+    audio=new (
+      window.AudioContext||
+      window.webkitAudioContext
+    )();
+
+  }catch(e){}
+}
+
+function tone(
+  freq,
+  duration,
+  type="sine",
+  volume=.08,
+  slide=0
+){
+
+  if(!audio||muted)return;
+
+  const o=audio.createOscillator();
+  const g=audio.createGain();
+
+  o.type=type;
+
+  o.frequency.setValueAtTime(
+    freq,
+    audio.currentTime
+  );
+
+  if(slide){
+
+    o.frequency.exponentialRampToValueAtTime(
+      Math.max(20,freq+slide),
+      audio.currentTime+duration
+    );
+
+  }
+
+  g.gain.setValueAtTime(
+    volume,
+    audio.currentTime
+  );
+
+  g.gain.exponentialRampToValueAtTime(
+    .001,
+    audio.currentTime+duration
+  );
+
+  o.connect(g);
+  g.connect(audio.destination);
+
+  o.start();
+  o.stop(audio.currentTime+duration);
+}
+
+function sound(name){
+
+  if(!audio||muted)return;
+
+  switch(name){
+
+    case "pickup":
+
+      tone(520,.12,"sine",.07,300);
+      tone(780,.18,"sine",.05,200);
+
+      break;
+
+    case "delivery":
+
+      tone(440,.15,"triangle",.08,200);
+
+      setTimeout(
+        ()=>tone(660,.2,"triangle",.08,300),
+        90
+      );
+
+      setTimeout(
+        ()=>tone(990,.3,"sine",.06,200),
+        180
+      );
+
+      break;
+
+    case "graze":
+
+      tone(900,.12,"sawtooth",.045,-400);
+
+      break;
+
+    case "phase":
+
+      tone(160,.35,"sawtooth",.07,1000);
+
+      break;
+
+    case "crash":
+
+      tone(110,.4,"sawtooth",.12,-75);
+      tone(65,.35,"square",.07,-30);
+
+      break;
+  }
+}
+
+$("mute").onclick=()=>{
+
+  muted=!muted;
+
+  $("mute").textContent=muted?"♪ OFF":"♪ ON";
+};
+
+/* =========================================
+   CITY GENERATION
+========================================= */
+
+function generateCity(){
+
+  const date=new Date();
+
+  dailyDate=date.toISOString().slice(0,10);
+
+  citySeed=cityMode==="daily"
+    ?Number(dailyDate.replaceAll("-",""))
+    :Math.floor(Math.random()*999999999);
+
+  // Reset RNG at the beginning of each game.
+  // Daily City therefore generates identical
+  // roads and routes every time on the same date.
+
+  rng=randomGenerator(citySeed);
+
+  buildings=[];
+
+  for(let x=0;x<MAP;x++){
+
+    for(let y=0;y<MAP;y++){
+
+      const variation=rand();
+
+      buildings.push({
+
+        x:x*CELL+ROAD/2+5,
+
+        y:y*CELL+ROAD/2+5,
+
+        w:CELL-ROAD-10,
+
+        h:CELL-ROAD-10,
+
+        color:variation>.5
+          ?"#1e2430"
+          :"#272f3f",
+
+        seed:rand()*100
+
+      });
+
+    }
+
+  }
+
+}
+
+/* =========================================
+   STREET COORDINATES
+========================================= */
+
+function randomStreetPoint(){
+
+  const vertical=rand()>.5;
+
+  // Select one of the five interior streets.
+  const n=1+Math.floor(rand()*(MAP-1));
+  const along=(.8+rand()*(MAP-1.6))*CELL;
+  const laneOffset=(rand()-.5)*ROAD*.42;
+
+  if(vertical){
+    return {
+      x:n*CELL+laneOffset,
+      y:along
+    };
+  }
+
+  return {
+    x:along,
+    y:n*CELL+laneOffset
+  };
+
+}
+
+function distance(a,b){
+
+  return Math.hypot(
+    a.x-b.x,
+    a.y-b.y
+  );
+
+}
+
+/*
+  Find a separate player starting point.
+
+  It must:
+  - Be a valid street position.
+  - Be at least 2.0 cells from pickup.
+  - Face along the street.
+  - Avoid spawning directly on a building.
+*/
+
+function findPlayerSpawn(){
+
+  for(let i=0;i<1200;i++){
+
+    const p=randomStreetPoint();
+
+    if(distance(p,pickup)<CELL*2.0)continue;
+    if(insideBuilding(p.x,p.y))continue;
+
+    let tooCloseToGhost=false;
+
+    for(const g of ghosts){
+      if(!g.path||g.path.length===0)continue;
+      const ghostStart=g.reverse
+        ?g.path[g.path.length-1]
+        :g.path[0];
+      if(distance(p,ghostStart)<95){
+        tooCloseToGhost=true;
+        break;
+      }
+    }
+
+    if(tooCloseToGhost)continue;
+
+    const vertical=
+      Math.abs(p.x/CELL-Math.round(p.x/CELL))<.38;
+
+    return {
+      x:p.x,
+      y:p.y,
+      angle:vertical?Math.PI/2:0
+    };
+
+  }
+
+  // Deterministic safe fallback on a valid interior street.
+  const fallback={
+    x:CELL,
+    y:CELL*4.8,
+    angle:Math.PI/2
+  };
+
+  return fallback;
+
+}
+
+/* =========================================
+   OBJECTIVES
+========================================= */
+
+function newObjectives(){
+
+  pickup=randomStreetPoint();
+
+  dropoff=randomStreetPoint();
+
+  let attempts=0;
+
+  while(
+    distance(pickup,dropoff)<CELL*2.2&&
+    attempts++<200
+  ){
+
+    dropoff=randomStreetPoint();
+
+  }
+
+  objectiveType="pickup";
+
+  delivered=false;
+
+}
+
+/* =========================================
+   PLAYER
+========================================= */
+
+function createPlayer(){
+
+  const spawn=findPlayerSpawn();
+
+  return{
+
+    x:spawn.x,
+
+    y:spawn.y,
+
+    angle:spawn.angle,
+
+    speed:0,
+
+    vx:0,
+
+    vy:0,
+
+    width:34,
+
+    height:19,
+
+    invincible:0,
+
+    trail:[],
+
+    drift:0
+
+  };
+
+}
+
+/* =========================================
+   INITIALIZE GAME
+========================================= */
+
+function startGame(){
+
+  initAudio();
+
+  generateCity();
+
+  round=1;
+
+  score=0;
+
+  nearMisses=0;
+
+  combo=1;
+
+  phase=0;
+
+  phaseTime=0;
+
+  ghosts=[];
+
+  particles=[];
+
+  skidMarks=[];
+
+  crashGhost=null;
+
+  crashFlash=0;
+
+  shake=0;
+
+  failedGhost=0;
+
+  timer=NORMAL_TIME;
+
+  preview=0;
+
+  collisionCooldown=0;
+
+  roundTime=0;
+
+  worldTime=0;
+
+  path=[];
+  pathRecordAcc=0;
+
+  newObjectives();
+
+  // Player spawns separately from pickup.
+
+  player=createPlayer();
+
+  state="playing";
+
+  $("start").classList.add("hidden");
+
+  $("gameover").classList.add("hidden");
+
+  $("hud").classList.remove("hidden");
+
+  $("phaseBtn").classList.remove("hidden");
+
+  $("objective").classList.remove("hidden");
+
+  $("contract").classList.remove("hidden");
+
+  $("phaseHint").classList.remove("active");
+
+  $("steering").classList.remove("hidden");
+
+  updateHUD();
+
+}
+
+/* =========================================
+   INPUT
+========================================= */
+
+const keys={};
+
+addEventListener("keydown",e=>{
+
+  if([
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "Space"
+  ].includes(e.code)){
+
+    e.preventDefault();
+
+  }
+
+  keys[e.code]=true;
+
+  if(e.code==="Space")activatePhase();
+
+  if(e.code==="KeyR"&&(state==="playing"||state==="gameover")){
+    startGame();
+  }
+
+  if(e.code==="Enter"&&(state==="menu"||state==="gameover")){
+    startGame();
+  }
+
+});
+
+addEventListener("keyup",e=>{
+
+  keys[e.code]=false;
+
+});
+
+addEventListener("blur",()=>{
+
+  for(const k in keys){
+    keys[k]=false;
+  }
+
+});
+
+/* MOBILE D-PAD: CONTAINER-LEVEL THUMB-SLIDE INPUT */
+
+const steeringPad=$("steering");
+const steerButtons=[...steeringPad.querySelectorAll(".steer")];
+let steeringPointerId=null;
+let steeringActiveKeys=new Set();
+
+function clearSteering(){
+
+  for(const key of steeringActiveKeys){
+    keys[key]=false;
+  }
+
+  steeringActiveKeys.clear();
+
+  steerButtons.forEach(btn=>btn.classList.remove("active"));
+
+  steeringPointerId=null;
+
+}
+
+function updateSteeringAt(clientX,clientY){
+
+  const padRect=steeringPad.getBoundingClientRect();
+
+  const candidates=steerButtons.map(btn=>{
+
+    const rect=btn.getBoundingClientRect();
+
+    const centerX=rect.left+rect.width/2;
+    const centerY=rect.top+rect.height/2;
+
+    return {
+      btn,
+      key:btn.dataset.key,
+      distance:Math.hypot(clientX-centerX,clientY-centerY)
+    };
+
+  }).sort((a,b)=>a.distance-b.distance);
+
+  const nearest=candidates[0];
+  const next=new Set();
+
+  if(nearest){
+
+    next.add(nearest.key);
+
+    // The shared edge zones between adjacent arrows activate diagonals.
+    // Opposite directions are never held together.
+    const second=candidates[1];
+
+    const opposites={
+      ArrowUp:"ArrowDown",
+      ArrowDown:"ArrowUp",
+      ArrowLeft:"ArrowRight",
+      ArrowRight:"ArrowLeft"
+    };
+
+    if(
+      second&&
+      second.key!==opposites[nearest.key]&&
+      second.distance-nearest.distance<=20&&
+      second.distance<=nearest.btn.offsetWidth*1.25
+    ){
+      next.add(second.key);
+    }
+
+  }
+
+  for(const key of steeringActiveKeys){
+    if(!next.has(key)) keys[key]=false;
+  }
+
+  for(const key of next){
+    keys[key]=true;
+  }
+
+  steeringActiveKeys=next;
+
+  steerButtons.forEach(btn=>{
+    btn.classList.toggle("active",next.has(btn.dataset.key));
+  });
+
+}
+
+steeringPad.addEventListener("pointerdown",e=>{
+
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+
+  e.preventDefault();
+
+  if(steeringPointerId!==null){
+    clearSteering();
+  }
+
+  steeringPointerId=e.pointerId;
+
+  steeringPad.setPointerCapture(e.pointerId);
+
+  updateSteeringAt(e.clientX,e.clientY);
+
+});
+
+steeringPad.addEventListener("pointermove",e=>{
+
+  if(e.pointerId!==steeringPointerId)return;
+
+  e.preventDefault();
+
+  updateSteeringAt(e.clientX,e.clientY);
+
+});
+
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>{
+
+  steeringPad.addEventListener(type,e=>{
+
+    if(steeringPointerId===null||e.pointerId!==steeringPointerId)return;
+
+    clearSteering();
+
+  });
+
+});
+
+steeringPad.addEventListener("touchend",clearSteering,{passive:true});
+steeringPad.addEventListener("touchcancel",clearSteering,{passive:true});
+
+/* =========================================
+   PHASE SHIFT
+========================================= */
+
+function activatePhase(){
+
+  if(
+    state!=="playing"||
+    phase<100||
+    phaseTime>0
+  )return;
+
+  phase=0;
+
+  phaseTime=PHASE_DURATION;
+
+  // CRITICAL FIX:
+  // Invincibility now matches Phase-Shift duration.
+
+  player.invincible=PHASE_DURATION;
+
+  shake=5;
+
+  sound("phase");
+
+  $("phaseHint").classList.remove("active");
+
+  popup("PHASE SHIFT!","#0057ff");
+
+}
+
+$("phaseBtn").addEventListener("pointerdown",e=>{
+
+  e.preventDefault();
+
+  activatePhase();
+
+});
+
+/* =========================================
+   START SCREEN BUTTONS
+========================================= */
+
+$("daily").onclick=()=>{
+
+  cityMode="daily";
+
+  $("daily").classList.add("active");
+
+  $("random").classList.remove("active");
+
+};
+
+$("random").onclick=()=>{
+
+  cityMode="random";
+
+  $("random").classList.add("active");
+
+  $("daily").classList.remove("active");
+
+};
+
+$("startBtn").onclick=startGame;
+
+$("againBtn").onclick=startGame;
+
+/* =========================================
+   PARTICLES
+========================================= */
+
+function spark(x,y,color,count=8){
+
+  for(let i=0;i<count;i++){
+
+    const a=Math.random()*Math.PI*2;
+
+    const speed=30+Math.random()*180;
+
+    particles.push({
+
+      x,y,
+
+      vx:Math.cos(a)*speed,
+
+      vy:Math.sin(a)*speed,
+
+      life:.35+Math.random()*.45,
+
+      max:.8,
+
+      color,
+
+      size:2+Math.random()*3
+
+    });
+
+  }
+
+}
+
+function popup(text,color){
+
+  popupTimer=1.1;
+
+  $("popup").textContent=text;
+
+  $("popup").style.color=color;
+
+  $("popup").style.opacity=1;
+
+}
+
+/* =========================================
+   COLLISION DETECTION
+========================================= */
+
+function insideBuilding(x,y){
+
+  for(const b of buildings){
+
+    if(
+      x>b.x-7&&
+      x<b.x+b.w+7&&
+      y>b.y-7&&
+      y<b.y+b.h+7
+    ){
+
+      return b;
+
+    }
+
+  }
+
+  return null;
+
+}
+
+/* =========================================
+   GHOST CREATION
+========================================= */
+
+function addGhost(completedPath,number){
+
+  /*
+    Reverse ghost schedule:
+
+    Run 1: Amber
+    Run 2: Amber
+    Run 3: Amber
+    Run 4: Magenta reverse
+    Run 5: Amber
+    Run 6: Amber
+    Run 7: Magenta reverse
+
+  */
+
+  const reverse=
+    number>=4&&
+    (number-1)%3===0;
+
+  const copiedPath=completedPath.map(p=>({
+
+    x:p.x,
+
+    y:p.y,
+
+    angle:p.angle
+
+  }));
+
+  const first=reverse
+    ?copiedPath[copiedPath.length-1]
+    :copiedPath[0];
+
+  ghosts.push({
+
+    path:copiedPath,
+
+    reverse,
+
+    color:reverse
+      ?"#d900ff"
+      :"#ff4d00",
+
+    index:0,
+
+    x:first.x,
+
+    y:first.y,
+
+    angle:first.angle,
+
+    trail:[],
+
+    number,
+
+    grazeLock:0
+
+  });
+
+}
+
+/* =========================================
+   GHOST UPDATE
+========================================= */
+
+function sampleGhost(g,dt){
+
+  if(g.path.length<2)return;
+
+  g.index+=dt*60;
+
+  if(g.index>=g.path.length){
+    g.index=0;
+    g.trail=[];
+  }
+
+  const i=Math.floor(g.index);
+
+  if(g.reverse){
+
+    const index=g.path.length-1-i;
+
+    const p=g.path[index];
+
+    // The next point is the next point in
+    // the reverse ghost's actual travel direction.
+
+    const next=g.path[Math.max(0,index-1)];
+
+    g.x=p.x;
+
+    g.y=p.y;
+
+    // Correct forward-facing reverse heading.
+
+    g.angle=Math.atan2(
+      next.y-p.y,
+      next.x-p.x
+    );
+
+  }else{
+
+    const p=g.path[i];
+
+    const next=g.path[
+      Math.min(g.path.length-1,i+1)
+    ];
+
+    g.x=p.x;
+
+    g.y=p.y;
+
+    g.angle=Math.atan2(
+      next.y-p.y,
+      next.x-p.x
+    );
+
+  }
+
+  g.trail.push({
+
+    x:g.x,
+
+    y:g.y
+
+  });
+
+  if(g.trail.length>15){
+    g.trail.shift();
+  }
+
+}
+
+/* =========================================
+   PLAYER PHYSICS
+========================================= */
+
+function updatePlayer(dt){
+
+  const p=player;
+
+  const up=keys.KeyW||keys.ArrowUp;
+  const down=keys.KeyS||keys.ArrowDown;
+  const left=keys.KeyA||keys.ArrowLeft;
+  const right=keys.KeyD||keys.ArrowRight;
+
+  // Screen-relative arcade controls: up is always up on screen.
+  let dx=(right?1:0)-(left?1:0);
+  let dy=(down?1:0)-(up?1:0);
+
+  const maxSpeed=240;
+  let angleDiff=0;
+
+  if(dx!==0||dy!==0){
+
+    const magnitude=Math.hypot(dx,dy);
+    dx/=magnitude;
+    dy/=magnitude;
+
+    const targetVX=dx*maxSpeed;
+    const targetVY=dy*maxSpeed;
+    const accelerationLerp=Math.min(1,dt*11);
+
+    p.vx+=(targetVX-p.vx)*accelerationLerp;
+    p.vy+=(targetVY-p.vy)*accelerationLerp;
+
+    const targetAngle=Math.atan2(dy,dx);
+    angleDiff=Math.atan2(
+      Math.sin(targetAngle-p.angle),
+      Math.cos(targetAngle-p.angle)
+    );
+
+    p.angle+=angleDiff*Math.min(1,dt*16);
+
+  }else{
+
+    p.vx*=Math.pow(0.84,dt*60);
+    p.vy*=Math.pow(0.84,dt*60);
+
+  }
+
+  p.speed=Math.hypot(p.vx,p.vy);
+
+  // Independent axis collision lets the car slide along building edges.
+  const oldX=p.x;
+  p.x+=p.vx*dt;
+
+  if(insideBuilding(p.x,p.y)){
+    p.x=oldX;
+    p.vx=0;
+    spark(p.x,p.y,"#f59e0b",9);
+    shake=Math.max(shake,2);
+  }
+
+  const oldY=p.y;
+  p.y+=p.vy*dt;
+
+  if(insideBuilding(p.x,p.y)){
+    p.y=oldY;
+    p.vy=0;
+    spark(p.x,p.y,"#f59e0b",9);
+    shake=Math.max(shake,2);
+  }
+
+  // Clamp each map axis independently without undoing valid movement.
+  const minBound=15;
+  const maxBound=WORLD-15;
+
+  if(p.x<minBound){
+    p.x=minBound;
+    p.vx=0;
+  }else if(p.x>maxBound){
+    p.x=maxBound;
+    p.vx=0;
+  }
+
+  if(p.y<minBound){
+    p.y=minBound;
+    p.vy=0;
+  }else if(p.y>maxBound){
+    p.y=maxBound;
+    p.vy=0;
+  }
+
+  p.speed=Math.hypot(p.vx,p.vy);
+
+  // Leave skid marks when the requested direction requires a sharp turn.
+  if(Math.abs(angleDiff)>0.35&&p.speed>110){
+
+    p.drift+=dt;
+
+    if(p.drift>.045){
+      p.drift=0;
+      skidMarks.push({
+        x:p.x-Math.cos(p.angle)*12,
+        y:p.y-Math.sin(p.angle)*12,
+        angle:p.angle,
+        life:4
+      });
+
+      if(skidMarks.length>250){
+        skidMarks.shift();
+      }
+    }
+
+  }
+
+  // Fixed-rate path sampling keeps ghost playback at 1:1
+  // regardless of whether the display runs at 60, 120 or 144Hz.
+  pathRecordAcc+=dt;
+  const recordStep=1/60;
+
+  while(pathRecordAcc>=recordStep){
+    path.push({
+      x:p.x,
+      y:p.y,
+      angle:p.angle
+    });
+
+    if(path.length>3000){
+      path.shift();
+    }
+
+    pathRecordAcc-=recordStep;
+  }
+
+  p.trail.push({x:p.x,y:p.y});
+  if(p.trail.length>18) p.trail.shift();
+  if(p.invincible>0){
+    p.invincible=Math.max(0,p.invincible-dt);
+  }
+
+}
+
+/* =========================================
+   OBJECTIVES
+========================================= */
+
+function checkObjectives(){
+
+  const target=
+    objectiveType==="pickup"
+      ?pickup
+      :dropoff;
+
+  if(distance(player,target)<35){
+
+    if(objectiveType==="pickup"){
+
+      objectiveType="dropoff";
+
+      sound("pickup");
+
+      spark(
+        pickup.x,
+        pickup.y,
+        "#00b86b",
+        20
+      );
+
+      popup(
+        "PACKAGE SECURED!",
+        "#00b86b"
+      );
+
+    }else{
+
+      completeDelivery();
+
+    }
+
+  }
+
+}
+
+/* =========================================
+   DELIVERY
+========================================= */
+
+function completeDelivery(){
+
+  if(delivered)return;
+
+  delivered=true;
+
+  sound("delivery");
+
+  spark(
+    dropoff.x,
+    dropoff.y,
+    "#f59e0b",
+    30
+  );
+
+  const vip=round%3===0;
+
+  const multiplier=vip?3:1;
+
+  // Time bonus: +15 points per second remaining.
+
+  const timeBonus=Math.floor(
+    Math.max(0,timer)*15
+  );
+
+  const baseReward=500+combo*50;
+
+  const reward=
+    (baseReward+timeBonus)*multiplier;
+
+  score+=reward;
+
+  combo=Math.min(combo+1,12);
+
+  // Convert completed run into a ghost.
+
+  addGhost(path,round);
+
+  state="rewind";
+
+  rewindTimer=.5;
+
+  popup(
+    vip
+      ?"VIP CONTRACT COMPLETE!"
+      :"DELIVERY COMPLETE!",
+    "#f59e0b"
+  );
+
+  flashAlpha=.8;
+
+}
+
+/* =========================================
+   NEXT ROUND
+========================================= */
+
+function nextRound(){
+
+  round++;
+
+  timer=round%3===0
+    ?VIP_TIME
+    :NORMAL_TIME;
+
+  preview=PREVIEW_DURATION;
+
+  roundTime=0;
+
+  collisionCooldown=.5;
+
+  path=[];
+  pathRecordAcc=0;
+
+  newObjectives();
+
+  // Spawn player separately from pickup.
+
+  const spawn=findPlayerSpawn();
+
+  player.x=spawn.x;
+
+  player.y=spawn.y;
+
+  player.angle=spawn.angle;
+
+  player.speed=0;
+
+  player.vx=0;
+
+  player.vy=0;
+
+  player.trail=[];
+
+  player.invincible=0;
+
+  /*
+    CRITICAL FIX:
+
+    Reset every ghost to its starting position.
+
+    Clear old trails so ghosts don't leave
+    streaks across the map between rounds.
+  */
+
+  for(const g of ghosts){
+
+    g.index=0;
+
+    g.grazeLock=0;
+
+    g.trail=[];
+
+    const start=g.reverse
+      ?g.path[g.path.length-1]
+      :g.path[0];
+
+    g.x=start.x;
+
+    g.y=start.y;
+
+    if(g.reverse){
+
+      const next=g.path[
+        Math.max(0,g.path.length-2)
+      ];
+
+      g.angle=Math.atan2(
+        next.y-start.y,
+        next.x-start.x
+      );
+
+    }else{
+
+      const next=g.path[
+        Math.min(1,g.path.length-1)
+      ];
+
+      g.angle=Math.atan2(
+        next.y-start.y,
+        next.x-start.x
+      );
+
+    }
+
+  }
+
+  state="playing";
+
+}
+
+/* =========================================
+   GHOST INTERACTIONS
+========================================= */
+
+function checkGhosts(dt){
+
+  for(const g of ghosts){
+
+    const d=Math.hypot(
+      player.x-g.x,
+      player.y-g.y
+    );
+
+    // Tighter crash hitbox.
+
+    if(
+      player.invincible<=0&&
+      d<PLAYER_CRASH_RADIUS&&
+      collisionCooldown<=0
+    ){
+
+      triggerCrash(g);
+
+      return;
+
+    }
+
+    // Fair graze range: 20-56 pixels.
+
+    if(
+      d>=GRAZE_MIN&&
+      d<=GRAZE_MAX&&
+      g.grazeLock<=0
+    ){
+
+      g.grazeLock=.6;
+
+      nearMisses++;
+
+      // 34% charge per near miss.
+
+      phase=Math.min(
+        100,
+        phase+PHASE_GAIN
+      );
+
+      score+=50*combo;
+
+      spark(
+        (player.x+g.x)/2,
+        (player.y+g.y)/2,
+        g.color,
+        12
+      );
+
+      sound("graze");
+
+      popup(
+        "NEAR MISS x"+nearMisses+"!",
+        g.color
+      );
+
+      // Show the charge hint at full power.
+
+      if(phase>=100){
+
+        $("phaseHint").classList.add("active");
+
+      }
+
+    }
+
+    if(g.grazeLock>0){
+
+      g.grazeLock-=dt;
+
+    }
+
+  }
+
+}
+
+/* =========================================
+   CRASH HANDLING
+========================================= */
+
+function triggerCrash(g){
+
+  state="crash";
+
+  crashGhost=g;
+
+  crashFlash=.5;
+
+  shake=15;
+
+  gameOverReason="ghost";
+
+  failedGhost=g.number;
+
+  sound("crash");
+
+  spark(
+    player.x,
+    player.y,
+    "#ff3c85",
+    30
+  );
+
+}
+
+function triggerTimeout(){
+
+  state="crash";
+
+  crashFlash=.5;
+
+  shake=12;
+
+  gameOverReason="timeout";
+
+  sound("crash");
+
+}
+
+/* =========================================
+   GAME OVER
+========================================= */
+
+function finishGame(){
+
+  state="gameover";
+
+  best=Math.max(best,score);
+
+  localStorage.setItem(
+    "paradoxBest",
+    best
+  );
+
+  $("deathTitle").textContent=
+    gameOverReason==="ghost"
+      ?"Wrecked by your own Run #"+failedGhost+"!"
+      :"Out of Time!";
+
+  $("finalRound").textContent=round;
+
+  $("finalScore").textContent=
+    score.toLocaleString();
+
+  $("bestScore").textContent=
+    best.toLocaleString();
+
+  $("finalNear").textContent=nearMisses;
+
+  const grade=
+    score>=12000?"S+":
+    score>=8000?"S":
+    score>=5000?"A":
+    score>=2500?"B":
+    "C";
+
+  $("grade").textContent=grade;
+
+  $("grade").style.color=
+    grade.startsWith("S")
+      ?"#f59e0b"
+      :"#0057ff";
+
+  $("hud").classList.add("hidden");
+
+  $("phaseBtn").classList.add("hidden");
+
+  $("phaseHint").classList.remove("active");
+
+  $("objective").classList.add("hidden");
+
+  $("contract").classList.add("hidden");
+  $("steering").classList.add("hidden");
+
+  $("gameover").classList.remove("hidden");
+
+}
+
+/* =========================================
+   HUD UPDATE
+========================================= */
+
+function updateHUD(){
+
+  $("round").textContent=
+    String(round).padStart(2,"0");
+
+  $("score").textContent=
+    score.toLocaleString();
+
+  $("combo").textContent="x"+combo;
+
+  $("timeText").textContent=
+    Math.max(0,timer).toFixed(1)+"s";
+
+  const maxTime=round%3===0
+    ?VIP_TIME
+    :NORMAL_TIME;
+
+  $("timerFill").style.width=
+    Math.max(0,timer/maxTime*100)+"%";
+
+  $("phaseText").textContent=
+    Math.floor(phase)+"%";
+
+  $("phaseFill").style.width=
+    phase+"%";
+
+  $("phaseBtn").innerHTML=
+    phase>=100
+      ?"PHASE<br>READY"
+      :"PHASE<br>"+Math.floor(phase)+"%";
+
+  $("phaseBtn").classList.toggle(
+    "ready",
+    phase>=100
+  );
+
+  $("objective").textContent=
+    objectiveType==="pickup"
+      ?"◈ PICKUP PACKAGE"
+      :"◈ DELIVER TO GOLD ZONE";
+
+  $("contract").textContent=
+    round%3===0
+      ?"★ VIP CONTRACT · 3X REWARD · 9 SECONDS ★"
+      :"";
+
+  $("phaseHint").classList.toggle(
+    "active",
+    phase>=100&&phaseTime<=0
+  );
+
+}
+
+/* =========================================
+   DRAWING HELPERS
+========================================= */
+
+function glow(color,blur=15){
+
+  ctx.shadowColor=color;
+
+  ctx.shadowBlur=0;
+
+}
+
+function resetGlow(){
+
+  ctx.shadowBlur=0;
+
+  ctx.shadowColor="transparent";
+
+}
+
+/* =========================================
+   CITY RENDERING
+========================================= */
+
+function drawCity(){
+
+  ctx.fillStyle="#ece8df";
+
+  ctx.fillRect(
+    0,
+    0,
+    WORLD,
+    WORLD
+  );
+
+  // Streets.
+
+  ctx.fillStyle="#f7f4ee";
+
+  for(let i=0;i<=MAP;i++){
+
+    ctx.fillRect(
+      i*CELL-ROAD/2,
+      0,
+      ROAD,
+      WORLD
+    );
+
+    ctx.fillRect(
+      0,
+      i*CELL-ROAD/2,
+      WORLD,
+      ROAD
+    );
+
+  }
+
+  // Crisp curb edges separate the pale streets from the blocks.
+  ctx.save();
+  ctx.strokeStyle="#c9c2b2";
+  ctx.lineWidth=2;
+  ctx.setLineDash([]);
+  for(let i=0;i<=MAP;i++){
+    const edgeA=i*CELL-ROAD/2;
+    const edgeB=i*CELL+ROAD/2;
+    ctx.beginPath();
+    ctx.moveTo(edgeA,0); ctx.lineTo(edgeA,WORLD);
+    ctx.moveTo(edgeB,0); ctx.lineTo(edgeB,WORLD);
+    ctx.moveTo(0,edgeA); ctx.lineTo(WORLD,edgeA);
+    ctx.moveTo(0,edgeB); ctx.lineTo(WORLD,edgeB);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Road markings.
+
+  ctx.save();
+
+  ctx.strokeStyle="#d8d2c5";
+
+  ctx.lineWidth=1.5;
+
+  ctx.setLineDash([8,13]);
+
+  for(let i=0;i<=MAP;i++){
+
+    ctx.beginPath();
+
+    ctx.moveTo(i*CELL,0);
+
+    ctx.lineTo(i*CELL,WORLD);
+
+    ctx.stroke();
+
+    ctx.beginPath();
+
+    ctx.moveTo(0,i*CELL);
+
+    ctx.lineTo(WORLD,i*CELL);
+
+    ctx.stroke();
+
+  }
+
+  ctx.restore();
+
+  // Buildings.
+
+  for(const b of buildings){
+
+    ctx.fillStyle="#00000028";
+
+    ctx.fillRect(
+      b.x+5,
+      b.y+7,
+      b.w,
+      b.h
+    );
+
+    ctx.fillStyle=b.color;
+
+    ctx.fillRect(
+      b.x,
+      b.y,
+      b.w,
+      b.h
+    );
+
+    ctx.strokeStyle="#414b5d";
+
+    ctx.lineWidth=1;
+
+    ctx.strokeRect(
+      b.x,
+      b.y,
+      b.w,
+      b.h
+    );
+
+    // Minimal rooftop geometry: crisp architectural detail, no neon windows.
+    ctx.strokeStyle="#ffffff24";
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(b.x+12,b.y+13);
+    ctx.lineTo(b.x+b.w-12,b.y+13);
+    ctx.moveTo(b.x+12,b.y+19);
+    ctx.lineTo(b.x+b.w*.58,b.y+19);
+    ctx.stroke();
+
+    ctx.fillStyle="#ffffff12";
+    ctx.fillRect(b.x+b.w-25,b.y+b.h-20,10,7);
+
+  }
+
+  // City border.
+
+  ctx.strokeStyle="#c9c2b2";
+
+  ctx.lineWidth=3;
+
+  ctx.strokeRect(
+    0,
+    0,
+    WORLD,
+    WORLD
+  );
+
+}
+
+/* =========================================
+   OBJECTIVE MARKERS
+========================================= */
+
+function drawObjective(
+  point,
+  color,
+  label,
+  time
+){
+
+  const pulse=
+    1+Math.sin(time*4)*.12;
+
+  ctx.save();
+
+  ctx.translate(
+    point.x,
+    point.y
+  );
+
+  ctx.scale(pulse,pulse);
+
+  glow(color,0);
+
+  ctx.strokeStyle=color;
+
+  ctx.lineWidth=3;
+
+  ctx.beginPath();
+
+  ctx.arc(
+    0,
+    0,
+    24,
+    0,
+    Math.PI*2
+  );
+
+  ctx.stroke();
+
+  ctx.globalAlpha=.3;
+
+  ctx.fillStyle=color;
+
+  ctx.beginPath();
+
+  ctx.arc(
+    0,
+    0,
+    17,
+    0,
+    Math.PI*2
+  );
+
+  ctx.fill();
+
+  ctx.globalAlpha=1;
+
+  ctx.fillStyle=color;
+
+  ctx.beginPath();
+
+  ctx.arc(
+    0,
+    0,
+    5,
+    0,
+    Math.PI*2
+  );
+
+  ctx.fill();
+
+  resetGlow();
+
+  ctx.font="bold 10px Arial";
+
+  ctx.textAlign="center";
+
+  ctx.fillStyle=color;
+
+  ctx.fillText(
+    label,
+    0,
+    -35
+  );
+
+  ctx.restore();
+
+}
+
+/* =========================================
+   NAVIGATION ARROW
+========================================= */
+
+function drawNavigation(time){
+
+  if(!player)return;
+
+  const target=
+    objectiveType==="pickup"
+      ?pickup
+      :dropoff;
+
+  const color=
+    objectiveType==="pickup"
+      ?"#00b86b"
+      :"#f59e0b";
+
+  const dx=target.x-player.x;
+
+  const dy=target.y-player.y;
+
+  const angle=Math.atan2(dy,dx);
+
+  const dist=distance(player,target);
+
+  // World distance converted to approximate meters.
+
+  const meters=Math.round(dist*.45);
+
+  // Arrow orbits around player.
+
+  const orbitAngle=angle;
+
+  const orbitX=player.x+Math.cos(orbitAngle)*44;
+
+  const orbitY=player.y+Math.sin(orbitAngle)*44;
+
+  const pulse=1+Math.sin(time*7)*.1;
+
+  ctx.save();
+
+  ctx.translate(orbitX,orbitY);
+
+  ctx.rotate(angle);
+
+  ctx.scale(pulse,pulse);
+
+  glow(color,0);
+
+  ctx.fillStyle=color;
+
+  ctx.beginPath();
+
+  ctx.moveTo(14,0);
+
+  ctx.lineTo(-8,-8);
+
+  ctx.lineTo(-5,0);
+
+  ctx.lineTo(-8,8);
+
+  ctx.closePath();
+
+  ctx.fill();
+
+  resetGlow();
+
+  ctx.restore();
+
+  // Distance label.
+
+  ctx.save();
+
+  ctx.font="bold 10px Arial";
+
+  ctx.textAlign="center";
+
+  ctx.fillStyle=color;
+
+  ctx.shadowColor=color;
+
+  ctx.shadowBlur=8;
+
+  ctx.fillText(
+    meters+" m",
+    player.x,
+    player.y-42
+  );
+
+  ctx.restore();
+
+}
+
+/* =========================================
+   GHOST PREVIEW
+========================================= */
+
+function drawPreview(){
+
+  ctx.save();
+
+  ctx.setLineDash([4,10]);
+
+  ctx.lineWidth=2;
+
+  for(const g of ghosts){
+
+    if(g.path.length<3)continue;
+
+    const start=g.reverse
+      ?g.path[g.path.length-1]
+      :g.path[0];
+
+    // Starting position.
+
+    ctx.strokeStyle=g.color;
+
+    ctx.globalAlpha=.6;
+
+    ctx.beginPath();
+
+    ctx.arc(
+      start.x,
+      start.y,
+      24,
+      0,
+      Math.PI*2
+    );
+
+    ctx.stroke();
+
+    // Dotted trajectory preview.
+
+    ctx.globalAlpha=.24;
+
+    ctx.beginPath();
+
+    const ordered=g.reverse
+      ?g.path.slice().reverse()
+      :g.path;
+
+    for(let i=0;i<ordered.length;i+=4){
+
+      const p=ordered[i];
+
+      if(i===0){
+        ctx.moveTo(p.x,p.y);
+      }else{
+        ctx.lineTo(p.x,p.y);
+      }
+
+    }
+
+    ctx.stroke();
+
+  }
+
+  ctx.restore();
+
+  // Player objective guide.
+
+  const target=
+    objectiveType==="pickup"
+      ?pickup
+      :dropoff;
+
+  ctx.save();
+
+  ctx.strokeStyle=
+    objectiveType==="pickup"
+      ?"#00b86b"
+      :"#f59e0b";
+
+  ctx.lineWidth=2;
+
+  ctx.setLineDash([5,8]);
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+    player.x,
+    player.y
+  );
+
+  ctx.lineTo(
+    target.x,
+    target.y
+  );
+
+  ctx.stroke();
+
+  ctx.restore();
+
+}
+
+/* =========================================
+   TRAILS
+========================================= */
+
+function drawTrail(trail,color,width=5){
+
+  if(trail.length<2)return;
+
+  ctx.save();
+  ctx.beginPath();
+
+  for(let i=0;i<trail.length;i++){
+    const p=trail[i];
+    if(i===0)ctx.moveTo(p.x,p.y);
+    else ctx.lineTo(p.x,p.y);
+  }
+
+  ctx.lineWidth=width+5;
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  ctx.strokeStyle=color;
+  ctx.globalAlpha=.10;
+  ctx.stroke();
+
+  ctx.lineWidth=width;
+  ctx.globalAlpha=.30;
+  ctx.stroke();
+  ctx.restore();
+
+}
+
+/* =========================================
+   CAR SPRITE
+========================================= */
+
+function drawCar(
+  x,
+  y,
+  angle,
+  color,
+  playerCar=false,
+  alpha=1
+){
+
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  ctx.globalAlpha=alpha;
+
+  // Hard-edged ground shadow.
+  ctx.fillStyle="#00000030";
+  ctx.fillRect(-14,-7,35,20);
+
+  // Compact body.
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.moveTo(19,0);
+  ctx.lineTo(11,-9);
+  ctx.lineTo(-13,-9);
+  ctx.lineTo(-18,-5);
+  ctx.lineTo(-18,5);
+  ctx.lineTo(-13,9);
+  ctx.lineTo(11,9);
+  ctx.closePath();
+  ctx.fill();
+
+  // Windscreen and rear glass.
+  ctx.fillStyle="#dce8f7";
+  ctx.beginPath();
+  ctx.moveTo(8,-6);
+  ctx.lineTo(-8,-6);
+  ctx.lineTo(-12,0);
+  ctx.lineTo(-8,6);
+  ctx.lineTo(8,6);
+  ctx.closePath();
+  ctx.fill();
+
+  if(playerCar){
+    // Signature white roof stripe.
+    ctx.fillStyle="#ffffff";
+    ctx.fillRect(-5,-7,10,14);
+  }else{
+    ctx.fillStyle="#ffffffaa";
+    ctx.fillRect(-5,-6,8,12);
+  }
+
+  // Headlights and dark wheels.
+  ctx.fillStyle="#fff7d6";
+  ctx.fillRect(14,-6,3,3);
+  ctx.fillRect(14,3,3,3);
+  ctx.fillStyle="#1e2430";
+  ctx.fillRect(-11,-11,7,3);
+  ctx.fillRect(7,-11,7,3);
+  ctx.fillRect(-11,8,7,3);
+  ctx.fillRect(7,8,7,3);
+
+  ctx.restore();
+
+}
+
+/* =========================================
+   GHOST RUN BADGES
+========================================= */
+
+function drawGhostBadge(g){
+
+  ctx.save();
+
+  ctx.font="bold 9px Arial";
+
+  ctx.textAlign="center";
+
+  ctx.fillStyle=g.reverse
+    ?"#d900ff"
+    :"#ff4d00";
+
+  ctx.shadowColor=g.color;
+
+  ctx.shadowBlur=9;
+
+  ctx.fillText(
+    "RUN #"+g.number,
+    g.x,
+    g.y-24
+  );
+
+  ctx.restore();
+
+}
+
+/* =========================================
+   CRASH HIGHLIGHT
+========================================= */
+
+function drawCrashHighlight(){
+
+  if(
+    state!=="crash"||
+    gameOverReason!=="ghost"||
+    !crashGhost
+  )return;
+
+  const pulse=
+    1+Math.sin(worldTime*15)*.18;
+
+  ctx.save();
+
+  ctx.translate(
+    crashGhost.x,
+    crashGhost.y
+  );
+
+  ctx.scale(pulse,pulse);
+
+  ctx.strokeStyle="#ff4d00";
+
+  ctx.lineWidth=4;
+
+  glow("#ff4d00",0);
+
+  ctx.beginPath();
+
+  ctx.arc(
+    0,
+    0,
+    31,
+    0,
+    Math.PI*2
+  );
+
+  ctx.stroke();
+
+  resetGlow();
+
+  ctx.font="bold 13px Arial";
+
+  ctx.textAlign="center";
+
+  ctx.fillStyle="#ff4d00";
+
+  ctx.shadowColor="#ff4d00";
+
+  ctx.shadowBlur=15;
+
+  ctx.fillText(
+    "RUN #"+crashGhost.number,
+    0,
+    -43
+  );
+
+  ctx.restore();
+
+}
+
+/* =========================================
+   WORLD RENDERING
+========================================= */
+
+function renderWorld(time){
+
+  ctx.save();
+
+  // Keep the full six-by-six arena above the mobile touch controls.
+  let scale;
+  let arenaCenterY;
+
+  if(H>W&&W<=768){
+
+    scale=Math.min(
+      (W-24)/WORLD,
+      (H-310)/WORLD
+    );
+
+    arenaCenterY=135+(WORLD*scale)/2;
+
+  }else{
+
+    // Preserve the existing desktop and landscape camera framing.
+    scale=Math.min(
+      (W-32)/WORLD,
+      (H-165)/WORLD
+    );
+
+    arenaCenterY=H/2+45;
+
+  }
+
+  ctx.translate(
+    W/2,
+    arenaCenterY
+  );
+
+  ctx.scale(scale,scale);
+
+  ctx.translate(-WORLD/2,-WORLD/2);
+
+  drawCity();
+
+  // Skid marks.
+
+  for(const s of skidMarks){
+
+    ctx.save();
+
+    ctx.globalAlpha=Math.min(
+      .35,
+      s.life/4
+    );
+
+    ctx.translate(
+      s.x,
+      s.y
+    );
+
+    ctx.rotate(s.angle);
+
+    ctx.fillStyle="#05070c";
+
+    ctx.fillRect(
+      -9,
+      -1,
+      18,
+      2
+    );
+
+    ctx.restore();
+
+  }
+
+  // Objective markers.
+
+  if(player){
+
+    drawObjective(
+      pickup,
+      "#00b86b",
+      "PICKUP",
+      time
+    );
+
+    drawObjective(
+      dropoff,
+      "#f59e0b",
+      "DROP-OFF",
+      time
+    );
+
+  }
+
+  // Preview.
+
+  if(
+    state==="playing"&&
+    preview>0
+  ){
+
+    drawPreview();
+
+  }
+
+  // Ghosts.
+
+  for(const g of ghosts){
+
+    drawTrail(
+      g.trail,
+      g.color,
+      4
+    );
+
+    drawCar(
+      g.x,
+      g.y,
+      g.angle,
+      g.color,
+      false,
+      .85
+    );
+
+    drawGhostBadge(g);
+
+  }
+
+  // Player.
+
+  if(player){
+
+    drawTrail(
+      player.trail,
+      "#0057ff",
+      5
+    );
+
+    const alpha=
+      player.invincible>0
+        ?.48
+        :1;
+
+    drawCar(
+      player.x,
+      player.y,
+      player.angle,
+      "#0057ff",
+      true,
+      alpha
+    );
+
+    drawNavigation(time);
+
+  }
+
+  // Particles.
+
+  for(const p of particles){
+
+    ctx.globalAlpha=Math.max(
+      0,
+      p.life/p.max
+    );
+
+    ctx.fillStyle=p.color;
+
+    ctx.fillRect(
+      p.x,
+      p.y,
+      p.size,
+      p.size
+    );
+
+  }
+
+  ctx.globalAlpha=1;
+
+  // Crash culprit.
+
+  drawCrashHighlight();
+
+  ctx.restore();
+
+}
+
+/* =========================================
+   PARTICLE UPDATE
+========================================= */
+
+function updateParticles(dt){
+
+  for(
+    let i=particles.length-1;
+    i>=0;
+    i--
+  ){
+
+    const p=particles[i];
+
+    p.x+=p.vx*dt;
+
+    p.y+=p.vy*dt;
+
+    p.vx*=.97;
+
+    p.vy*=.97;
+
+    p.life-=dt;
+
+    if(p.life<=0){
+
+      particles.splice(i,1);
+
+    }
+
+  }
+
+  for(
+    let i=skidMarks.length-1;
+    i>=0;
+    i--
+  ){
+
+    skidMarks[i].life-=dt;
+
+    if(skidMarks[i].life<=0){
+
+      skidMarks.splice(i,1);
+
+    }
+
+  }
+
+  if(popupTimer>0){
+
+    popupTimer-=dt;
+
+    $("popup").style.opacity=
+      Math.min(1,popupTimer*2);
+
+  }
+
+}
+
+/* =========================================
+   MAIN UPDATE
+========================================= */
+
+function update(dt){
+
+  $("steering").classList.toggle("hidden",state!=="playing");
+
+  worldTime+=dt;
+
+  updateParticles(dt);
+
+  shake=Math.max(
+    0,
+    shake-dt*12
+  );
+
+  // Watch Chaos:
+  // Ghosts keep looping behind game-over screen.
+
+  if(state==="gameover"){
+
+    for(const g of ghosts){
+
+      sampleGhost(g,dt);
+
+    }
+
+    return;
+
+  }
+
+  if(state==="menu")return;
+
+  // Rewind animation.
+
+  if(state==="rewind"){
+
+    rewindTimer-=dt;
+
+    flashAlpha=Math.max(
+      0,
+      flashAlpha-dt*1.8
+    );
+
+    if(rewindTimer<=0){
+
+      nextRound();
+
+    }
+
+    return;
+
+  }
+
+  // Crash slow-motion freeze.
+
+  if(state==="crash"){
+
+    crashFlash-=dt;
+
+    if(crashFlash<=0){
+
+      finishGame();
+
+    }
+
+    return;
+
+  }
+
+  if(state!=="playing")return;
+
+  roundTime+=dt;
+
+  // CRITICAL FIX:
+  // Ghosts remain completely frozen during preview.
+
+  if(preview>0){
+
+    preview-=dt;
+
+    updateHUD();
+
+    return;
+
+  }
+
+  // Ghost playback begins after preview.
+
+  for(const g of ghosts){
+
+    sampleGhost(g,dt);
+
+  }
+
+  if(phaseTime>0){
+
+    phaseTime-=dt;
+
+  }
+
+  if(collisionCooldown>0){
+
+    collisionCooldown-=dt;
+
+  }
+
+  timer-=dt;
+
+  if(timer<=0){
+
+    timer=0;
+
+    triggerTimeout();
+
+    updateHUD();
+
+    return;
+
+  }
+
+  updatePlayer(dt);
+
+  checkGhosts(dt);
+
+  if(state!=="playing")return;
+
+  checkObjectives();
+
+  updateHUD();
+
+}
+
+/* =========================================
+   FINAL RENDER
+========================================= */
+
+function render(){
+
+  ctx.clearRect(
+    0,
+    0,
+    W,
+    H
+  );
+
+  ctx.fillStyle="#ece8df";
+
+  ctx.fillRect(
+    0,
+    0,
+    W,
+    H
+  );
+
+  let sx=0;
+  let sy=0;
+
+  if(shake>0){
+
+    sx=(Math.random()-.5)*shake;
+
+    sy=(Math.random()-.5)*shake;
+
+  }
+
+  ctx.save();
+
+  ctx.translate(sx,sy);
+
+  renderWorld(worldTime);
+
+  ctx.restore();
+
+  // Rewind flash.
+
+  if(
+    state==="rewind"&&
+    flashAlpha>0
+  ){
+
+    ctx.fillStyle=
+      `rgba(0,234,255,${flashAlpha*.25})`;
+
+    ctx.fillRect(
+      0,
+      0,
+      W,
+      H
+    );
+
+    ctx.textAlign="center";
+
+    ctx.font="1000 30px Arial";
+
+    ctx.fillStyle="#0057ff";
+
+    glow("#0057ff",25);
+
+    ctx.fillText(
+      "TIME REWIND",
+      W/2,
+      H/2
+    );
+
+    resetGlow();
+
+  }
+
+  // Crash tint.
+
+  if(state==="crash"){
+
+    ctx.fillStyle="rgba(255,30,80,.12)";
+
+    ctx.fillRect(
+      0,
+      0,
+      W,
+      H
+    );
+
+  }
+
+  // Preview countdown.
+
+  if(
+    state==="playing"&&
+    preview>0
+  ){
+
+    ctx.fillStyle="#1e2430";
+
+    ctx.font="bold 12px Arial";
+
+    ctx.textAlign="center";
+
+    ctx.fillText(
+      "GHOST PREVIEW · "+
+      Math.max(0,preview).toFixed(1)+
+      "s",
+      W/2,
+      H-40
+    );
+
+  }
+
+}
+
+/* =========================================
+   GAME LOOP
+========================================= */
+
+function loop(now){
+
+  const dt=Math.min(
+    .033,
+    (now-lastTime)/1000||0
+  );
+
+  lastTime=now;
+
+  update(dt);
+
+  render();
+
+  requestAnimationFrame(loop);
+
+}
+
+/* =========================================
+   TOUCH SCROLL PROTECTION
+========================================= */
+
+// Allow start/game-over cards to scroll.
+// Prevent touch scrolling only while playing.
+
+document.addEventListener(
+  "touchmove",
+  e=>{
+
+    if(state==="playing"){
+
+      e.preventDefault();
+
+    }
+
+  },
+  {passive:false}
+);
+
+/* =========================================
+   AUDIO UNLOCK
+========================================= */
+
+document.addEventListener(
+  "pointerdown",
+  initAudio,
+  {once:true}
+);
+
+document.addEventListener(
+  "keydown",
+  initAudio,
+  {once:true}
+);
+
+/* =========================================
+   INITIALIZE
+========================================= */
+
+generateCity();
+
+requestAnimationFrame(loop);
+
+</script>
+
+</body>
+</html>
